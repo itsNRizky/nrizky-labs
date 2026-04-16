@@ -1,0 +1,38 @@
+services:
+  event-log-service:
+    build:
+      context: .
+      dockerfile: apps/event-log-service/Dockerfile
+    container_name: event-log-service
+    restart: always
+    env_file:
+      - ./apps/event-log-service/.env
+    networks:
+      - db
+
+  client-service:
+    build:
+      context: .
+      dockerfile: apps/client-service/Dockerfile
+    container_name: client-service
+    restart: always
+    env_file:
+      - ./apps/client-service/.env
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.labs.rule=Host(`labs.nrizky.com`)"
+      - "traefik.http.routers.labs.entrypoints=websecure"
+      - "traefik.http.routers.labs.tls.certresolver=le"
+      - "traefik.http.services.labs.loadbalancer.server.port=3000"
+      - "traefik.docker.network=traefik-proxy"
+    networks:
+      - db
+      - traefik-proxy
+    depends_on:
+      - event-log-service
+
+networks:
+  db:
+    external: true
+  traefik-proxy:
+    external: true

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.env
+.env.*
+.git/
+.gitignore
+.dockerignore
+*.log
+.DS_Store
+.vscode/
+.idea/
+CLAUDE.md
+ai_backend_mentor_context.md
+**/drizzle/
+**/__tests__/
