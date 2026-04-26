@@ -41,6 +41,26 @@ export async function createEvent(payload: CreateEventPayload) {
   return res.json();
 }
 
+export async function seedEvents(
+  scenarioId: string,
+  events: Array<{
+    eventType: string;
+    eventTimestamp: string;
+    actor?: { type: string; id: string };
+    resource?: { type: string; id: string };
+    metadata?: Record<string, unknown>;
+  }>
+): Promise<{ success: boolean; service?: string; error?: string }> {
+  const res = await fetch("/api/event-log/seed", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ scenarioId, events }),
+  });
+  const data = await res.json();
+  if (!res.ok) return { success: false, error: data.error?.message };
+  return { success: true, service: data.service };
+}
+
 export async function getEvents(filters: EventFilters = {}) {
   const params = new URLSearchParams();
   Object.entries(filters).forEach(([key, value]) => {

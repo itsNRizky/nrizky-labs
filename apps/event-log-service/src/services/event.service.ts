@@ -11,7 +11,8 @@ export class EventService {
   }
 
   async createEvent(input: CreateEventInput, authenticatedService: string) {
-    if (input.service !== authenticatedService) {
+    const isPlayground = input.service.startsWith('playground-');
+    if (input.service !== authenticatedService && !isPlayground) {
       throw new AuthError('API key does not belong to this service');
     }
 
