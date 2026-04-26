@@ -39,6 +39,24 @@ export default function EventLogPage() {
           <Badge variant="secondary">PostgreSQL</Badge>
           <Badge variant="secondary">Drizzle</Badge>
         </div>
+
+        <p className="mt-4 text-[14px] leading-relaxed text-muted-foreground">
+          I built this service to capture business-critical actions as
+          structured, queryable events. Below you can browse live events from
+          services running on this platform, or try an investigation scenario to
+          see how event logs help trace what happened.
+        </p>
+        <p className="mt-2 text-[13px] text-muted-foreground">
+          I built this after an investigation that took most of a day.{' '}
+          <a
+            href="/blog/investigating-a-330-day-gap"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary hover:underline"
+          >
+            Read the story &rarr;
+          </a>
+        </p>
       </div>
 
       <EventPlayground />

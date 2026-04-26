@@ -1,82 +1,165 @@
 'use client';
 
-import { useState } from 'react';
-import { CreateEventForm, type ConnectorState } from './CreateEventForm';
+import { useState, useCallback } from 'react';
+import { ScenarioPicker } from './ScenarioPicker';
+import { EventFilters } from './EventFilters';
 import { EventTable } from './EventTable';
-import { ServiceConnector } from './ServiceConnector';
+import { NarrativeView } from './NarrativeView';
+import { scenarios, defaultScenario } from '@/app/event-log/scenarios/registry';
+import type { Scenario, GeneratedScenario } from '@/app/event-log/scenarios/types';
+import { seedEvents, type EventLogEvent, type EventFilters as Filters } from '@/lib/api';
+
+type PlaygroundState = 'idle' | 'seeding' | 'investigating' | 'solved' | 'wrong';
 
 export function EventPlayground() {
+  const [selected, setSelected] = useState<Scenario>(defaultScenario);
+  const [playgroundState, setPlaygroundState] = useState<PlaygroundState>('idle');
+  const [filters, setFilters] = useState<Filters>({});
   const [refreshKey, setRefreshKey] = useState(0);
-  const [connectorState, setConnectorState] = useState<ConnectorState>('idle');
+  const [generated, setGenerated] = useState<GeneratedScenario | null>(null);
+  const [sessionService, setSessionService] = useState<string | null>(null);
+  const [accusedEvent, setAccusedEvent] = useState<EventLogEvent | null>(null);
+  const [currentEvents, setCurrentEvents] = useState<EventLogEvent[]>([]);
 
-  function handleEventCreated() {
-    setRefreshKey((prev) => prev + 1);
-  }
+  const isInvestigating = playgroundState === 'investigating' ||
+    playgroundState === 'solved' ||
+    playgroundState === 'wrong';
 
-  function handleConnectorStateChange(state: ConnectorState) {
-    setConnectorState(state);
-  }
+  const handleStart = useCallback(async () => {
+    setPlaygroundState('seeding');
 
-  function handleFormInteraction() {
-    if (connectorState === 'success') {
-      setConnectorState('idle');
+    const result = selected.generateEvents();
+
+    const seedResult = await seedEvents(selected.id, result.events);
+    if (!seedResult.success || !seedResult.service) {
+      setPlaygroundState('idle');
+      return;
     }
-  }
+
+    const service = seedResult.service;
+    setGenerated(result);
+    setSessionService(service);
+    setFilters({ service });
+    setRefreshKey((k) => k + 1);
+    setAccusedEvent(null);
+    setPlaygroundState('investigating');
+  }, [selected]);
+
+  const handleNewCase = useCallback(() => {
+    setGenerated(null);
+    setSessionService(null);
+    setAccusedEvent(null);
+    handleStart();
+  }, [handleStart]);
+
+  const handleStop = useCallback(() => {
+    setPlaygroundState('idle');
+    setGenerated(null);
+    setSessionService(null);
+    setAccusedEvent(null);
+    setFilters({});
+    setRefreshKey((k) => k + 1);
+  }, []);
+
+  const handleFiltersChange = useCallback(
+    (next: Filters) => {
+      if (sessionService) {
+        next.service = sessionService;
+      }
+      setFilters(next);
+      if (playgroundState === 'wrong') {
+        setPlaygroundState('investigating');
+      }
+    },
+    [sessionService, playgroundState]
+  );
+
+  const handleRowClick = useCallback(
+    (event: EventLogEvent) => {
+      if (!generated || playgroundState === 'solved') return;
+
+      setAccusedEvent(event);
+      if (generated.isSuspicious(event)) {
+        setPlaygroundState('solved');
+      } else {
+        setPlaygroundState('wrong');
+      }
+    },
+    [generated, playgroundState]
+  );
+
+  const handleTryAnother = useCallback(() => {
+    const currentIndex = scenarios.findIndex((s) => s.id === selected.id);
+    const nextIndex = (currentIndex + 1) % scenarios.length;
+    setSelected(scenarios[nextIndex]);
+    setPlaygroundState('idle');
+    setGenerated(null);
+    setSessionService(null);
+    setAccusedEvent(null);
+    setFilters({});
+    setRefreshKey((k) => k + 1);
+  }, [selected]);
+
+  const narrativeText = generated?.narrativeTemplate(currentEvents) ?? '';
 
   return (
-    <section className="w-full rounded-lg border bg-muted/30 overflow-hidden">
-      <div className="border-b bg-muted/50 px-4 py-3.5">
-        <span className="text-[12px] font-medium text-muted-foreground tracking-wide">
-          Playground
-        </span>
-        <div className="mt-2 space-y-1.5 text-[13px] text-muted-foreground leading-relaxed">
-          <p>
-            Send events to the live Event Log Service and see them appear in
-            real-time. The form sends a{' '}
-            <code className="text-[12px] bg-muted px-1 rounded">
-              POST /events
-            </code>{' '}
-            request, and the table fetches with{' '}
-            <code className="text-[12px] bg-muted px-1 rounded">
-              GET /events
-            </code>
-            .
-          </p>
-          <p>
-            The event feed also shows real traffic — every service in this labs
-            log events here, from page views on{' '}
-            <a
-              href="https://nrizky.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary hover:underline"
-            >
-              nrizky.com
-            </a>{' '}
-            to user actions on this site. As more services are added, their
-            events will appear in the feed too. Use the service filter to
-            separate playground events from real ones.
+    <section className="w-full space-y-4">
+      <ScenarioPicker
+        scenarios={scenarios}
+        selected={selected}
+        onSelect={setSelected}
+        onStart={handleStart}
+        onNewCase={handleNewCase}
+        onStop={handleStop}
+        isInvestigating={isInvestigating}
+        isSeeding={playgroundState === 'seeding'}
+      />
+
+      <div className="rounded-lg border bg-muted/30 overflow-hidden">
+        <div className="border-b bg-muted/50 px-4 py-3.5">
+          <span className="text-[12px] font-medium text-muted-foreground tracking-wide">
+            Event Feed
+          </span>
+          <p className="mt-1 text-[13px] text-muted-foreground leading-relaxed">
+            {isInvestigating
+              ? 'Showing scenario events. Use the filters to narrow down and investigate.'
+              : 'Live events from all services running on this platform. Pick a scenario above to start investigating.'}
           </p>
         </div>
-      </div>
-      <div className="p-5">
-        <div
-          className="flex flex-col lg:flex-row"
-          onFocus={handleFormInteraction}
-          onClick={handleFormInteraction}
-        >
-          <div className="w-full lg:w-80 lg:shrink-0">
-            <CreateEventForm
-              onEventCreated={handleEventCreated}
-              onConnectorStateChange={handleConnectorStateChange}
-            />
-          </div>
-          <ServiceConnector state={connectorState} />
-          <div className="flex-1 min-w-0">
-            <EventTable refreshKey={refreshKey} />
-          </div>
+        <div className="p-4 space-y-4">
+          <EventFilters
+            filters={filters}
+            onChange={handleFiltersChange}
+            serviceLocked={!!sessionService}
+          />
+          <EventTable
+            filters={filters}
+            refreshKey={refreshKey}
+            onRowClick={isInvestigating ? handleRowClick : undefined}
+            clickableRows={isInvestigating && playgroundState !== 'solved'}
+            onEventsLoaded={setCurrentEvents}
+          />
         </div>
       </div>
+
+      <NarrativeView
+        state={
+          playgroundState === 'idle' || playgroundState === 'seeding'
+            ? 'idle'
+            : playgroundState === 'solved'
+              ? 'correct'
+              : playgroundState === 'wrong'
+                ? 'wrong'
+                : 'investigating'
+        }
+        narrative={narrativeText}
+        successContent={
+          accusedEvent ? selected.successMessage(accusedEvent) : undefined
+        }
+        wrongMessage={selected.wrongGuessMessage}
+        blogLink={selected.blogLink}
+        onTryAnother={handleTryAnother}
+      />
     </section>
   );
 }

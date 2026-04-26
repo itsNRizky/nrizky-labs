@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Table,
   TableBody,
@@ -8,30 +8,40 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { EventFilters } from "./EventFilters";
+} from '@/components/ui/table';
+import { Button } from '@/components/ui/button';
 import {
   getEvents,
   type EventLogEvent,
   type EventFilters as Filters,
-} from "@/lib/api";
+} from '@/lib/api';
 
 interface EventTableProps {
+  filters: Filters;
   refreshKey: number;
+  onRowClick?: (event: EventLogEvent) => void;
+  clickableRows?: boolean;
+  onEventsLoaded?: (events: EventLogEvent[]) => void;
 }
 
-export function EventTable({ refreshKey }: EventTableProps) {
+export function EventTable({
+  filters,
+  refreshKey,
+  onRowClick,
+  clickableRows = false,
+  onEventsLoaded,
+}: EventTableProps) {
   const [events, setEvents] = useState<EventLogEvent[]>([]);
-  const [filters, setFilters] = useState<Filters>({});
   const [nextCursor, setNextCursor] = useState<string | undefined>();
   const [loading, setLoading] = useState(false);
-  const [latestEventId, setLatestEventId] = useState<string | null>(null);
+
+  const onEventsLoadedRef = useRef(onEventsLoaded);
+  onEventsLoadedRef.current = onEventsLoaded;
 
   const fetchEvents = useCallback(
     async (cursor?: string) => {
       setLoading(true);
-      const params: Filters = { ...filters, limit: "20" };
+      const params: Filters = { ...filters, limit: '20' };
       if (cursor) params.cursor = cursor;
 
       const result = await getEvents(params);
@@ -40,12 +50,14 @@ export function EventTable({ refreshKey }: EventTableProps) {
       if (result.error) return;
 
       if (cursor) {
-        setEvents((prev) => [...prev, ...result.data.events]);
+        setEvents((prev) => {
+          const next = [...prev, ...result.data.events];
+          onEventsLoadedRef.current?.(next);
+          return next;
+        });
       } else {
         setEvents(result.data.events);
-        if (result.data.events.length > 0) {
-          setLatestEventId(result.data.events[0].eventId);
-        }
+        onEventsLoadedRef.current?.(result.data.events);
       }
       setNextCursor(result.data.nextCursor);
     },
@@ -53,33 +65,23 @@ export function EventTable({ refreshKey }: EventTableProps) {
   );
 
   useEffect(() => {
+    setNextCursor(undefined);
+    setEvents([]);
     fetchEvents();
   }, [fetchEvents, refreshKey]);
 
-  function handleFiltersChange(next: Filters) {
-    setFilters(next);
-    setNextCursor(undefined);
-    setEvents([]);
-  }
-
   function formatTimestamp(iso: string) {
-    return new Date(iso).toLocaleString("en-US", {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
+    return new Date(iso).toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
     });
   }
 
   return (
     <div className="space-y-4">
-      <h3 className="font-heading text-[16px] font-semibold">
-        Event Feed
-      </h3>
-
-      <EventFilters filters={filters} onChange={handleFiltersChange} />
-
       <div className="rounded-md border overflow-x-auto">
         <Table>
           <TableHeader>
@@ -98,7 +100,7 @@ export function EventTable({ refreshKey }: EventTableProps) {
                   colSpan={5}
                   className="text-center text-[13px] text-muted-foreground py-8"
                 >
-                  No events yet. Create one using the form.
+                  No events found.
                 </TableCell>
               </TableRow>
             )}
@@ -106,24 +108,23 @@ export function EventTable({ refreshKey }: EventTableProps) {
               <TableRow
                 key={event.eventId}
                 className={
-                  event.eventId === latestEventId
-                    ? "bg-primary/5 animate-pulse"
-                    : ""
+                  clickableRows
+                    ? 'cursor-pointer hover:bg-muted/50 transition-colors'
+                    : ''
                 }
+                onClick={() => {
+                  if (clickableRows && onRowClick) onRowClick(event);
+                }}
               >
                 <TableCell className="text-[13px] font-mono">
                   {event.eventType}
                 </TableCell>
                 <TableCell className="text-[13px]">{event.service}</TableCell>
                 <TableCell className="text-[13px] text-muted-foreground">
-                  {event.actorType
-                    ? `${event.actorType}:${event.actorId}`
-                    : "—"}
+                  {event.actorId ?? '—'}
                 </TableCell>
                 <TableCell className="text-[13px] text-muted-foreground">
-                  {event.resourceType
-                    ? `${event.resourceType}:${event.resourceId}`
-                    : "—"}
+                  {event.resourceId ?? '—'}
                 </TableCell>
                 <TableCell className="text-[13px] text-muted-foreground whitespace-nowrap">
                   {formatTimestamp(event.eventTimestamp)}
