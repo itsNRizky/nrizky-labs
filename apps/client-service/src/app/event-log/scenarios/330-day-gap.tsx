@@ -12,7 +12,12 @@ function randomAmount(): number {
 function daysAgo(days: number, hoursOffset = 0, minutesOffset = 0): string {
   const d = new Date();
   d.setDate(d.getDate() - days);
-  d.setHours(10 + hoursOffset, 20 + minutesOffset, Math.floor(Math.random() * 59), 0);
+  d.setHours(
+    10 + hoursOffset,
+    20 + minutesOffset,
+    Math.floor(Math.random() * 59),
+    0,
+  );
   return d.toISOString();
 }
 
@@ -29,7 +34,8 @@ export const threeThirtyDayGap: Scenario = {
   title: 'The 330-Day Gap',
   description:
     "A voucher was attached to a customer's purchase 330 days after they made it — and 140 of those days were before the gacha feature even existed in our codebase. Trace what happened to this purchase, and figure out which event shouldn't be there.",
-  blogLink: '/blog/investigating-a-330-day-gap',
+  blogLink:
+    'https://nrizky.com/writings/i-didnt-understand-logging-until-a-bug-forced-me-to?ref=nrl',
 
   generateEvents(): GeneratedScenario {
     const targetPurchaseId = randomId('purch');
@@ -44,7 +50,11 @@ export const threeThirtyDayGap: Scenario = {
         eventTimestamp: daysAgo(purchaseDay, 0, 0),
         actor: { type: 'customer', id: targetCustomerId },
         resource: { type: 'purchase', id: targetPurchaseId },
-        metadata: { amount: targetAmount, currency: 'IDR', source: 'mobile-app' },
+        metadata: {
+          amount: targetAmount,
+          currency: 'IDR',
+          source: 'mobile-app',
+        },
       },
       {
         eventType: 'payment.processed',
@@ -90,7 +100,7 @@ export const threeThirtyDayGap: Scenario = {
           actor: { type: 'service', id: 'order-service' },
           resource: { type: 'purchase', id: purchId },
           metadata: { source: 'order-service' },
-        }
+        },
       );
     }
 
@@ -139,7 +149,7 @@ export const threeThirtyDayGap: Scenario = {
         const sorted = [...events].sort(
           (a, b) =>
             new Date(a.eventTimestamp).getTime() -
-            new Date(b.eventTimestamp).getTime()
+            new Date(b.eventTimestamp).getTime(),
         );
 
         if (sorted.length === 0) return 'No events match the current filters.';
@@ -154,54 +164,76 @@ export const threeThirtyDayGap: Scenario = {
 
         const targetGroup = byResource.get(targetPurchaseId);
         if (targetGroup && targetGroup.length > 0) {
-          const created = targetGroup.find((e) => e.eventType === 'purchase.created');
-          const voucher = targetGroup.find((e) => e.eventType === 'voucher.attached');
+          const created = targetGroup.find(
+            (e) => e.eventType === 'purchase.created',
+          );
+          const voucher = targetGroup.find(
+            (e) => e.eventType === 'voucher.attached',
+          );
           if (created) {
             const meta = created.metadata as Record<string, unknown> | null;
-            const amount = meta?.amount ? Number(meta.amount).toLocaleString('id-ID') : '?';
+            const amount = meta?.amount
+              ? Number(meta.amount).toLocaleString('id-ID')
+              : '?';
             parts.push(
-              `${created.actorId} created purchase #${targetPurchaseId} (Rp${amount}) on ${formatNarrativeDate(created.eventTimestamp)}.`
+              `${created.actorId} created purchase #${targetPurchaseId} (Rp${amount}) on ${formatNarrativeDate(created.eventTimestamp)}.`,
             );
           }
-          const payment = targetGroup.find((e) => e.eventType === 'payment.processed');
+          const payment = targetGroup.find(
+            (e) => e.eventType === 'payment.processed',
+          );
           if (payment) {
-            parts.push(`${payment.actorId} processed the payment${created ? ' the same day' : ''}.`);
+            parts.push(
+              `${payment.actorId} processed the payment${created ? ' the same day' : ''}.`,
+            );
           }
-          const completed = targetGroup.find((e) => e.eventType === 'purchase.completed');
+          const completed = targetGroup.find(
+            (e) => e.eventType === 'purchase.completed',
+          );
           if (completed) {
             parts.push(`${completed.actorId} marked it complete.`);
           }
           if (voucher && created) {
             const daysBetween = Math.round(
-              (new Date(voucher.eventTimestamp).getTime() - new Date(created.eventTimestamp).getTime()) /
-                (1000 * 60 * 60 * 24)
+              (new Date(voucher.eventTimestamp).getTime() -
+                new Date(created.eventTimestamp).getTime()) /
+                (1000 * 60 * 60 * 24),
             );
             const vMeta = voucher.metadata as Record<string, unknown> | null;
             parts.push(
-              `Then, ${daysBetween} days later on ${formatNarrativeDate(voucher.eventTimestamp)}, ${voucher.actorId} attached voucher ${vMeta?.voucherId ?? 'unknown'} to this purchase, citing "${vMeta?.reason ?? 'unknown'}".`
+              `Then, ${daysBetween} days later on ${formatNarrativeDate(voucher.eventTimestamp)}, ${voucher.actorId} attached voucher ${vMeta?.voucherId ?? 'unknown'} to this purchase, citing "${vMeta?.reason ?? 'unknown'}".`,
             );
           } else if (voucher) {
             parts.push(
-              `${voucher.actorId} attached a voucher to this purchase on ${formatNarrativeDate(voucher.eventTimestamp)}.`
+              `${voucher.actorId} attached a voucher to this purchase on ${formatNarrativeDate(voucher.eventTimestamp)}.`,
             );
           }
           return parts.join(' ');
         }
 
         const actors = new Set(sorted.map((e) => e.actorId).filter(Boolean));
-        const resources = new Set(sorted.map((e) => e.resourceId).filter(Boolean));
+        const resources = new Set(
+          sorted.map((e) => e.resourceId).filter(Boolean),
+        );
         const earliest = sorted[0];
         const latest = sorted[sorted.length - 1];
         const span = Math.round(
-          (new Date(latest.eventTimestamp).getTime() - new Date(earliest.eventTimestamp).getTime()) /
-            (1000 * 60 * 60 * 24)
+          (new Date(latest.eventTimestamp).getTime() -
+            new Date(earliest.eventTimestamp).getTime()) /
+            (1000 * 60 * 60 * 24),
         );
 
-        parts.push(`Showing ${sorted.length} events across ${resources.size} resource${resources.size !== 1 ? 's' : ''}.`);
+        parts.push(
+          `Showing ${sorted.length} events across ${resources.size} resource${resources.size !== 1 ? 's' : ''}.`,
+        );
         if (span > 1) {
-          parts.push(`The timeline spans ${span} days, from ${formatNarrativeDate(earliest.eventTimestamp)} to ${formatNarrativeDate(latest.eventTimestamp)}.`);
+          parts.push(
+            `The timeline spans ${span} days, from ${formatNarrativeDate(earliest.eventTimestamp)} to ${formatNarrativeDate(latest.eventTimestamp)}.`,
+          );
         }
-        parts.push(`${actors.size} distinct actor${actors.size !== 1 ? 's' : ''}: ${[...actors].join(', ')}.`);
+        parts.push(
+          `${actors.size} distinct actor${actors.size !== 1 ? 's' : ''}: ${[...actors].join(', ')}.`,
+        );
 
         return parts.join(' ');
       },
@@ -228,5 +260,5 @@ export const threeThirtyDayGap: Scenario = {
   },
 
   wrongGuessMessage:
-    'That event looks normal. Try filtering by resource ID to see the full timeline of a specific purchase — look for something that doesn\'t fit the timeline.',
+    "That event looks normal. Try filtering by resource ID to see the full timeline of a specific purchase — look for something that doesn't fit the timeline.",
 };
