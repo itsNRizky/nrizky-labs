@@ -13,7 +13,15 @@ export function Overview() {
           searching the codebase just to find where they were emitted.{' '}
           <em className="text-muted-foreground/70">
             (You can read the full investigation story{' '}
-            <span className="text-primary">here</span> — coming soon.)
+            <a
+              href="https://nrizky.com/writings/i-didnt-understand-logging-until-a-bug-forced-me-to?ref=nrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline"
+            >
+              here
+            </a>
+            .)
           </em>
         </p>
         <p>

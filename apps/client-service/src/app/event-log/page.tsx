@@ -1,15 +1,15 @@
-import Link from "next/link";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
-import { ThemeToggle } from "@/components/ThemeToggle";
-import { EventPlayground } from "@/components/event-log/EventPlayground";
-import { Overview } from "@/components/event-log/docs/ArchitectureDiagram";
-import { HowItWorks } from "@/components/event-log/docs/TechStack";
-import { DesignDecisions } from "@/components/event-log/docs/DesignDecisions";
-import { ApiReference } from "@/components/event-log/docs/ApiReference";
+import Link from 'next/link';
+import { Badge } from '@/components/ui/badge';
+import { Separator } from '@/components/ui/separator';
+import { ThemeToggle } from '@/components/ThemeToggle';
+import { EventPlayground } from '@/components/event-log/EventPlayground';
+import { Overview } from '@/components/event-log/docs/ArchitectureDiagram';
+import { HowItWorks } from '@/components/event-log/docs/TechStack';
+import { DesignDecisions } from '@/components/event-log/docs/DesignDecisions';
+import { ApiReference } from '@/components/event-log/docs/ApiReference';
 
 export const metadata = {
-  title: "Event Log",
+  title: 'Event Log',
 };
 
 export default function EventLogPage() {
@@ -49,7 +49,7 @@ export default function EventLogPage() {
         <p className="mt-2 text-[13px] text-muted-foreground">
           I built this after an investigation that took most of a day.{' '}
           <a
-            href="/blog/investigating-a-330-day-gap"
+            href="https://nrizky.com/writings/i-didnt-understand-logging-until-a-bug-forced-me-to?ref=nrl"
             target="_blank"
             rel="noopener noreferrer"
             className="text-primary hover:underline"
