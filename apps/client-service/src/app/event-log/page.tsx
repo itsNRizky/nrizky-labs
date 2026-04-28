@@ -7,6 +7,7 @@ import { Overview } from '@/components/event-log/docs/ArchitectureDiagram';
 import { HowItWorks } from '@/components/event-log/docs/TechStack';
 import { DesignDecisions } from '@/components/event-log/docs/DesignDecisions';
 import { ApiReference } from '@/components/event-log/docs/ApiReference';
+import { PageViewTracker } from '@/components/PageViewTracker';
 
 export const metadata = {
   title: 'Event Log',
@@ -15,6 +16,8 @@ export const metadata = {
 export default function EventLogPage() {
   return (
     <main className="mx-auto max-w-5xl px-6 py-12">
+      <PageViewTracker labSlug="event-log" />
+
       <div className="mb-8 flex items-center justify-between">
         <Link
           href="/"
